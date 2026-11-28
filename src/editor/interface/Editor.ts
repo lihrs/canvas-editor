@@ -10,7 +10,7 @@ import { IColumnOption } from './Column'
 import { IBackgroundOption } from './Background'
 import { ICheckboxOption } from './Checkbox'
 import { IRadioOption } from './Radio'
-import { IControlOption } from './Control'
+import { IControlOption, RuleContext } from './Control'
 import { ICursorOption } from './Cursor'
 import { IFooter } from './Footer'
 import { IGroup } from './Group'
@@ -44,6 +44,7 @@ import type { ISpellcheckOption } from './Spellcheck'
 import { IParagraphDragOption } from './ParagraphDrag'
 import { IFootnoteOption } from './Footnote'
 import { BackendType } from '../dataset/enum/Editor'
+import { TextDirection } from '../dataset/enum/TextDirection'
 
 export interface ILabOption {
   /**
@@ -75,6 +76,8 @@ export interface IEditorOption {
   defaultBasicRowMarginHeight?: number
   defaultRowMargin?: number
   defaultTabWidth?: number
+  // 默认正文方向。未显式设置 rtl/auto 时沿用原有 LTR 排版快路径
+  defaultDirection?: TextDirection
   width?: number
   height?: number
   scale?: number
@@ -123,6 +126,8 @@ export interface IEditorOption {
   pageNumber?: IPageNumber
   watermark?: IWatermark
   control?: IControlOption
+  // 控件自身规则上下文：初始化时注入，后续由 executeUpdateRuleContext 更新
+  ruleContext?: RuleContext
   checkbox?: ICheckboxOption
   radio?: IRadioOption
   cursor?: ICursorOption

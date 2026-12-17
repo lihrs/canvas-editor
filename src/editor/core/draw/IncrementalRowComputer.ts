@@ -154,6 +154,8 @@ export class IncrementalRowComputer {
       !range ||
       !this.draw.getOptions().incrementalCompute ||
       positionContext?.isTable ||
+      positionContext?.isTextBox ||
+      positionContext?.isShape ||
       this.draw.getFootnote().isReferenceExist() ||
       zone.isHeaderActive() ||
       zone.isFooterActive() ||

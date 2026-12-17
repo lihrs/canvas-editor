@@ -19,7 +19,9 @@ interface IElement {
     LATEX = 'latex',
     TAB = 'tab',
     DATE = 'date',
-    BLOCK = 'block'
+    BLOCK = 'block',
+    TEXT_BOX = 'textBox',
+    SHAPE = 'shape'
   };
   value: string;
   valueList?: IElement[]; // 复合元素（超链接、标题、列表等）使用
@@ -108,6 +110,12 @@ interface IElement {
   borderWidth?: number;
   borderExternalWidth?: number;
   tableToolDisabled?: boolean;
+  tableDisplay?: {
+    INLINE = 'inline', // 独占行（默认）：表格前后强制换行
+    BLOCK = 'block' // 非独占行：作为行内盒子参与排版，可与文字同行
+  };
+  // 非独占行时同行内容相对表格的垂直对齐，默认顶端对齐
+  verticalAlign?: VerticalAlign;
   // 超链接
   url?: string;
   // 上下标
@@ -142,7 +150,10 @@ interface IElement {
   // 图片
   imgDisplay?: {
     INLINE = 'inline',
-    BLOCK = 'block'
+    BLOCK = 'block',
+    SURROUND = 'surround',
+    FLOAT_TOP = 'float-top',
+    FLOAT_BOTTOM = 'float-bottom'
   }
   imgFloatPosition?: {
     x: number;
@@ -214,6 +225,42 @@ interface IElement {
     backgroundColor?: string;
     borderRadius?: number;
     padding?: IPadding;
+  };
+  // 文本框：锚点不占版面，内容存放在 valueList，width/height 为文本框尺寸
+  textBox?: {
+    x?: number; // 相对所在页左上角，缺省取锚点位置
+    y?: number;
+    padding?: IPadding;
+    borderColor?: string;
+    borderWidth?: number;
+    backgroundColor?: string; // 默认 #F5F8FF，设为 transparent 透出正文
+  };
+  // 形状：文字存放在 valueList，width/height 为形状尺寸；缺省浮于文字上方锚点不占版面，行内模式随文字排版
+  shape?: {
+    type: ShapeType | string; // 内置形状类型或已注册的自定义形状类型
+    x?: number; // 相对所在页左上角，缺省取锚点位置
+    y?: number;
+    rotation?: number;
+    fillColor?: string;
+    strokeColor?: string;
+    strokeWidth?: number;
+    dashArray?: number[];
+    opacity?: number;
+    fillOpacity?: number;
+    strokeOpacity?: number;
+    flipHorizontal?: boolean;
+    flipVertical?: boolean;
+    properties?: Record<string, unknown>; // 自定义形状绘制参数，不存放函数
+    text?: string;
+    textColor?: string;
+    fontSize?: number;
+  };
+  // 形状显示模式，缺省浮于文字上方
+  shapeDisplay?: {
+    BLOCK = 'block', // 嵌入型：随文字排版
+    INLINE = 'inline', // 上下型：独占一行
+    FLOAT_TOP = 'float-top', // 浮于文字上方
+    FLOAT_BOTTOM = 'float-bottom' // 衬于文字下方
   };
 }
 ```

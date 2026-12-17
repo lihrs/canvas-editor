@@ -468,12 +468,24 @@ instance.command.executeSetTabStops(payload: ITabStop[])
 
 ## executeInsertTable
 
-功能：插入表格
+功能：插入表格。可选参数 `options.tableDisplay` 指定排版方式（`TableDisplay.INLINE` 独占行，默认；`TableDisplay.BLOCK` 非独占行，可与文字同行），`options.width` 指定表格宽度（非独占行且未指定时取上下文宽度的一半）
 
 用法：
 
 ```javascript
-instance.command.executeInsertTable(row: number, col: number)
+instance.command.executeInsertTable(row: number, col: number, options?: IInsertTableOption)
+// 在光标处插入非独占行表格
+instance.command.executeInsertTable(2, 2, { tableDisplay: TableDisplay.BLOCK })
+```
+
+## executeChangeTableDisplay
+
+功能：设置光标所在表格的排版方式（`TableDisplay.INLINE` 独占行；`TableDisplay.BLOCK` 非独占行，可与文字同行）
+
+用法：
+
+```javascript
+instance.command.executeChangeTableDisplay(tableDisplay: TableDisplay)
 ```
 
 ## executeInsertTableTopRow
@@ -1277,6 +1289,155 @@ instance.command.executeLocationFootnote(
   footnoteId: string,
   options?: ILocationFootnoteOption
 )
+```
+
+## executeInsertTextBox
+
+功能：在当前正文光标处插入文本框并定位到文本框内容末尾，返回文本框 ID；插入失败时返回 `null`。
+
+```js
+const textBoxId = instance.command.executeInsertTextBox({
+  id?: string,
+  x?: number, // 相对光标所在页左上角，缺省定位到光标行下方
+  y?: number,
+  width?: number,
+  height?: number,
+  padding?: IPadding,
+  borderColor?: string,
+  borderWidth?: number,
+  backgroundColor?: string,
+  value?: IElement[] // 初始内容
+})
+```
+
+## executeSetTextBoxValue
+
+功能：根据文本框 ID 更新文本框内容。
+
+```js
+instance.command.executeSetTextBoxValue({
+  id: string,
+  value: IElement[]
+})
+```
+
+## executeSetTextBoxProperties
+
+功能：根据文本框 ID 更新文本框位置、尺寸与样式。
+
+```js
+instance.command.executeSetTextBoxProperties({
+  id: string,
+  x?: number,
+  y?: number,
+  width?: number,
+  height?: number,
+  padding?: IPadding,
+  borderColor?: string,
+  borderWidth?: number,
+  backgroundColor?: string
+})
+```
+
+## executeLocationTextBox
+
+功能：定位到文本框内容末尾；设置 `isSelectObject: true` 时选中文本框本身。
+
+```js
+instance.command.executeLocationTextBox(
+  textBoxId: string,
+  options?: ILocationTextBoxOption
+)
+```
+
+## executeDeleteTextBox
+
+功能：删除当前文本框
+
+```js
+instance.command.executeDeleteTextBox()
+```
+
+## executeInsertShape
+
+功能：插入内置或已注册的自定义形状并选中，返回形状 ID；插入失败时返回 `null`。
+
+```js
+const shapeId = instance.command.executeInsertShape({
+  id?: string,
+  type: ShapeType.RECT, // 或自定义形状 type
+  x?: number, // 相对所在页左上角
+  y?: number,
+  width?: number,
+  height?: number,
+  rotation?: number,
+  fillColor?: string,
+  strokeColor?: string,
+  strokeWidth?: number,
+  dashArray?: number[],
+  opacity?: number,
+  fillOpacity?: number,
+  strokeOpacity?: number,
+  flipHorizontal?: boolean,
+  flipVertical?: boolean,
+  text?: string,
+  textColor?: string,
+  fontSize?: number,
+  properties?: Record<string, unknown> // 自定义路径参数，随文档序列化
+})
+```
+
+自定义形状需先通过 `instance.register.shapeList` 注册，绘制函数不能放入 `properties` 或文档数据。
+
+## executeStartShape
+
+功能：进入拖曳绘制形状模式，返回是否开启成功。
+
+```js
+const isStarted = instance.command.executeStartShape(ShapeType.RECT)
+```
+
+## executeSetShapeProperties
+
+功能：根据形状 ID 更新类型、位置、尺寸、样式、文字或自定义路径参数。
+
+```js
+instance.command.executeSetShapeProperties({
+  id: shapeId,
+  fillColor: '#dbeafe',
+  strokeColor: '#2b6cb0',
+  strokeWidth: 2,
+  rotation: 45,
+  properties: { cut: 20 }
+})
+```
+
+## executeLocationShape
+
+功能：定位形状。默认选中形状对象；设置 `isSelectObject: false` 时进入形状文字编辑。
+
+```js
+instance.command.executeLocationShape(shapeId, {
+  isSelectObject: true
+})
+```
+
+## executeDeleteShape
+
+功能：删除当前选中的形状。
+
+```js
+instance.command.executeDeleteShape()
+```
+
+## executeChangeShapeDisplay
+
+功能：改变形状显示模式，切换为浮动模式时以锚点当前位置作为浮动起点
+
+用法：
+
+```javascript
+instance.command.executeChangeShapeDisplay(element: IElement, display: ImageDisplay)
 ```
 
 ## executeClearGraffiti

@@ -42,11 +42,16 @@ import { ImageDisplay, LocationPosition } from '../dataset/enum/Common'
 import { ControlComponent, ControlType } from '../dataset/enum/Control'
 import { EditorMode } from '../dataset/enum/Editor'
 import { ElementType } from '../dataset/enum/Element'
+import { ShapeType } from '../dataset/enum/Shape'
 import { ListStyle, ListType, UlStyle } from '../dataset/enum/List'
 import { RowFlex } from '../dataset/enum/Row'
 import { TextDirection } from '../dataset/enum/TextDirection'
 import { TraceType } from '../dataset/enum/Trace'
-import { TableBorder, TdBorder } from '../dataset/enum/table/Table'
+import {
+  TableBorder,
+  TableDisplay,
+  TdBorder
+} from '../dataset/enum/table/Table'
 import { VerticalAlign } from '../dataset/enum/VerticalAlign'
 import { DeepRequired } from '../interface/Common'
 import { IControlSelect } from '../interface/Control'
@@ -316,6 +321,18 @@ export function formatElementList(
         }
       }
       el.valueList = valueList
+    } else if (el.type === ElementType.TEXT_BOX) {
+      el.id = el.id || getUUID()
+      const valueList = el.valueList || []
+      formatElementList(valueList, {
+        ...options,
+        isHandleFirstElement: true,
+        isForceCompensation: true
+      })
+      el.valueList = valueList
+    } else if (el.type === ElementType.SHAPE) {
+      el.id = el.id || getUUID()
+      el.shape = el.shape || { type: ShapeType.RECT }
     } else if (el.type === ElementType.TABLE) {
       const tableId = el.id || getUUID()
       el.id = tableId
@@ -906,7 +923,10 @@ export function zipElementList(
         })
         element = listElement
       }
-    } else if (element.type === ElementType.FOOTNOTE) {
+    } else if (
+      element.type === ElementType.FOOTNOTE ||
+      element.type === ElementType.TEXT_BOX
+    ) {
       element.valueList = zipElementList(element.valueList || [], options)
     } else if (element.type === ElementType.TABLE) {
       if (element.trList) {
@@ -2040,7 +2060,11 @@ export function getTextFromElementList(
         text += `\t`
       } else if (element.type === ElementType.HYPERLINK) {
         text += element.valueList!.map(v => v.value).join('')
-      } else if (element.type === ElementType.TITLE) {
+      } else if (
+        element.type === ElementType.TITLE ||
+        element.type === ElementType.TEXT_BOX ||
+        element.type === ElementType.SHAPE
+      ) {
         text += `${buildText(
           zipElementList(element.valueList!, { isClone: false })
         )}`
@@ -2124,11 +2148,32 @@ export function getSlimCloneElementList(elementList: IElement[]) {
   return clonedList
 }
 
+// 非独占行表格：作为行内盒子参与排版，可与文字同行
+export function getIsEmbedTable(element?: IElement) {
+  return (
+    element?.type === ElementType.TABLE &&
+    element.tableDisplay === TableDisplay.BLOCK
+  )
+}
+
 export function getIsBlockElement(element?: IElement) {
   return (
     !!element?.type &&
+    // 非独占行表格参与行内排版，不作为块元素
+    !getIsEmbedTable(element) &&
     (BLOCK_ELEMENT_TYPE.includes(element.type) ||
-      element.imgDisplay === ImageDisplay.INLINE)
+      element.imgDisplay === ImageDisplay.INLINE ||
+      // 上下型环绕形状独占一行
+      element.shapeDisplay === ImageDisplay.INLINE)
+  )
+}
+
+// 行内形状：嵌入型/上下型随文字排版，其余为浮动锚点
+export function getIsShapeInFlow(element?: IElement) {
+  return (
+    element?.type === ElementType.SHAPE &&
+    (element.shapeDisplay === ImageDisplay.BLOCK ||
+      element.shapeDisplay === ImageDisplay.INLINE)
   )
 }
 

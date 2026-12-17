@@ -44,6 +44,7 @@ export class Command {
   public executeIndentFirstLine: CommandAdapt['indentFirstLine']
   public executeSetTabStops: CommandAdapt['setTabStops']
   public executeInsertTable: CommandAdapt['insertTable']
+  public executeChangeTableDisplay: CommandAdapt['changeTableDisplay']
   public executeInsertTableTopRow: CommandAdapt['insertTableTopRow']
   public executeInsertTableBottomRow: CommandAdapt['insertTableBottomRow']
   public executeInsertTableLeftCol: CommandAdapt['insertTableLeftCol']
@@ -104,6 +105,18 @@ export class Command {
   public executeInsertFootnote: CommandAdapt['insertFootnote']
   public executeSetFootnoteValue: CommandAdapt['setFootnoteValue']
   public executeLocationFootnote: CommandAdapt['locationFootnote']
+  public executeInsertTextBox: CommandAdapt['insertTextBox']
+  public executeSetTextBoxValue: CommandAdapt['setTextBoxValue']
+  public getTextBoxValue: CommandAdapt['getTextBoxValue']
+  public executeSetTextBoxProperties: CommandAdapt['setTextBoxProperties']
+  public executeLocationTextBox: CommandAdapt['locationTextBox']
+  public executeDeleteTextBox: CommandAdapt['deleteTextBox']
+  public executeInsertShape: CommandAdapt['insertShape']
+  public executeStartShape: CommandAdapt['startShape']
+  public executeSetShapeProperties: CommandAdapt['setShapeProperties']
+  public executeLocationShape: CommandAdapt['locationShape']
+  public executeDeleteShape: CommandAdapt['deleteShape']
+  public executeChangeShapeDisplay: CommandAdapt['changeShapeDisplay']
   public getFootnoteValue: CommandAdapt['getFootnoteValue']
   public executeSetAreaValue: CommandAdapt['setAreaValue']
   public executeSetAreaProperties: CommandAdapt['setAreaProperties']
@@ -309,6 +322,10 @@ export class Command {
     this.executeInsertTable = this.wrap(
       'executeInsertTable',
       adapt.insertTable.bind(adapt)
+    )
+    this.executeChangeTableDisplay = this.wrap(
+      'executeChangeTableDisplay',
+      adapt.changeTableDisplay.bind(adapt)
     )
     this.executeInsertTableTopRow = this.wrap(
       'executeInsertTableTopRow',
@@ -555,6 +572,53 @@ export class Command {
     this.executeLocationArea = this.wrap(
       'executeLocationArea',
       adapt.locationArea.bind(adapt)
+    )
+    // 文本框
+    this.executeInsertTextBox = this.wrap(
+      'executeInsertTextBox',
+      adapt.insertTextBox.bind(adapt)
+    )
+    this.executeSetTextBoxValue = this.wrap(
+      'executeSetTextBoxValue',
+      adapt.setTextBoxValue.bind(adapt)
+    )
+    this.getTextBoxValue = adapt.getTextBoxValue.bind(adapt)
+    this.executeSetTextBoxProperties = this.wrap(
+      'executeSetTextBoxProperties',
+      adapt.setTextBoxProperties.bind(adapt)
+    )
+    this.executeLocationTextBox = this.wrap(
+      'executeLocationTextBox',
+      adapt.locationTextBox.bind(adapt)
+    )
+    this.executeDeleteTextBox = this.wrap(
+      'executeDeleteTextBox',
+      adapt.deleteTextBox.bind(adapt)
+    )
+    // 形状
+    this.executeInsertShape = this.wrap(
+      'executeInsertShape',
+      adapt.insertShape.bind(adapt)
+    )
+    this.executeStartShape = this.wrap(
+      'executeStartShape',
+      adapt.startShape.bind(adapt)
+    )
+    this.executeSetShapeProperties = this.wrap(
+      'executeSetShapeProperties',
+      adapt.setShapeProperties.bind(adapt)
+    )
+    this.executeLocationShape = this.wrap(
+      'executeLocationShape',
+      adapt.locationShape.bind(adapt)
+    )
+    this.executeDeleteShape = this.wrap(
+      'executeDeleteShape',
+      adapt.deleteShape.bind(adapt)
+    )
+    this.executeChangeShapeDisplay = this.wrap(
+      'executeChangeShapeDisplay',
+      adapt.changeShapeDisplay.bind(adapt)
     )
     // 涂鸦
     this.executeClearGraffiti = this.wrap(

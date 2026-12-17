@@ -468,12 +468,24 @@ instance.command.executeSetTabStops(payload: ITabStop[])
 
 ## executeInsertTable
 
-Feature: Insert table
+Feature: Insert table. The optional `options.tableDisplay` sets the layout (`TableDisplay.INLINE`: exclusive row, default; `TableDisplay.BLOCK`: non-exclusive row, can share a line with text), and `options.width` sets the table width (defaults to half of the context width when non-exclusive and not specified)
 
 Usage:
 
 ```javascript
-instance.command.executeInsertTable(row: number, col: number)
+instance.command.executeInsertTable(row: number, col: number, options?: IInsertTableOption)
+// Insert a non-exclusive-row table at the caret
+instance.command.executeInsertTable(2, 2, { tableDisplay: TableDisplay.BLOCK })
+```
+
+## executeChangeTableDisplay
+
+Feature: Set the layout of the table at the caret (`TableDisplay.INLINE`: exclusive row; `TableDisplay.BLOCK`: non-exclusive row, can share a line with text)
+
+Usage:
+
+```javascript
+instance.command.executeChangeTableDisplay(tableDisplay: TableDisplay)
 ```
 
 ## executeInsertTableTopRow
@@ -1299,6 +1311,165 @@ instance.command.executeLocationFootnote(
   footnoteId: string,
   options?: ILocationFootnoteOption
 )
+```
+
+## executeInsertTextBox
+
+Feature: Insert a text box at the current body cursor and locate the end of its content. Returns the text box ID, or `null` when insertion fails.
+
+Usage:
+
+```javascript
+const textBoxId = instance.command.executeInsertTextBox({
+  id?: string,
+  x?: number, // Relative to the top-left of the cursor page, defaults to below the cursor row
+  y?: number,
+  width?: number,
+  height?: number,
+  padding?: IPadding,
+  borderColor?: string,
+  borderWidth?: number,
+  backgroundColor?: string,
+  value?: IElement[] // Initial content
+})
+```
+
+## executeSetTextBoxValue
+
+Feature: Update the content of a text box by its ID.
+
+Usage:
+
+```javascript
+instance.command.executeSetTextBoxValue({
+  id: string,
+  value: IElement[]
+})
+```
+
+## executeSetTextBoxProperties
+
+Feature: Update the position, size and style of a text box by its ID.
+
+Usage:
+
+```javascript
+instance.command.executeSetTextBoxProperties({
+  id: string,
+  x?: number,
+  y?: number,
+  width?: number,
+  height?: number,
+  padding?: IPadding,
+  borderColor?: string,
+  borderWidth?: number,
+  backgroundColor?: string
+})
+```
+
+## executeLocationTextBox
+
+Feature: Locate the end of the text box content. Set `isSelectObject: true` to select the text box itself.
+
+Usage:
+
+```javascript
+instance.command.executeLocationTextBox(
+  textBoxId: string,
+  options?: ILocationTextBoxOption
+)
+```
+
+## executeDeleteTextBox
+
+Feature: delete the current text box
+
+Usage:
+
+```javascript
+instance.command.executeDeleteTextBox()
+```
+
+## executeInsertShape
+
+Feature: Insert a built-in or registered custom shape and select it. Returns the shape ID, or `null` when insertion fails.
+
+```javascript
+const shapeId = instance.command.executeInsertShape({
+  id?: string,
+  type: ShapeType.RECT, // Or a custom shape type
+  x?: number, // Relative to the top-left of its page
+  y?: number,
+  width?: number,
+  height?: number,
+  rotation?: number,
+  fillColor?: string,
+  strokeColor?: string,
+  strokeWidth?: number,
+  dashArray?: number[],
+  opacity?: number,
+  fillOpacity?: number,
+  strokeOpacity?: number,
+  flipHorizontal?: boolean,
+  flipVertical?: boolean,
+  text?: string,
+  textColor?: string,
+  fontSize?: number,
+  properties?: Record<string, unknown> // Serialized custom path parameters
+})
+```
+
+Register custom shapes with `instance.register.shapeList` first. Draw functions must not be stored in `properties` or document data.
+
+## executeStartShape
+
+Feature: Enter drag-to-draw shape mode and return whether it was started successfully.
+
+```javascript
+const isStarted = instance.command.executeStartShape(ShapeType.RECT)
+```
+
+## executeSetShapeProperties
+
+Feature: Update the type, position, size, style, text, or custom path parameters of a shape by its ID.
+
+```javascript
+instance.command.executeSetShapeProperties({
+  id: shapeId,
+  fillColor: '#dbeafe',
+  strokeColor: '#2b6cb0',
+  strokeWidth: 2,
+  rotation: 45,
+  properties: { cut: 20 }
+})
+```
+
+## executeLocationShape
+
+Feature: Locate a shape. The shape object is selected by default. Set `isSelectObject: false` to edit its text.
+
+```javascript
+instance.command.executeLocationShape(shapeId, {
+  isSelectObject: true
+})
+```
+
+## executeDeleteShape
+
+Feature: Delete the currently selected shape.
+
+```javascript
+instance.command.executeDeleteShape()
+```
+
+## executeChangeShapeDisplay
+
+Feature: Change the shape display mode. When switching to a float mode, the current anchor position is used as the floating start position.
+
+Usage:
+
+```javascript
+instance.command.executeChangeShapeDisplay(element: IElement, display: ImageDisplay)
 ```
 
 ## executeClearGraffiti

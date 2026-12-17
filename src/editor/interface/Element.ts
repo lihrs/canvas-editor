@@ -8,7 +8,8 @@ import { ListStyle, ListType } from '../dataset/enum/List'
 import { RowFlex } from '../dataset/enum/Row'
 import { TabStopLeader, TabStopType } from '../dataset/enum/TabStop'
 import { TitleLevel } from '../dataset/enum/Title'
-import { TableBorder } from '../dataset/enum/table/Table'
+import { VerticalAlign } from '../dataset/enum/VerticalAlign'
+import { TableBorder, TableDisplay } from '../dataset/enum/table/Table'
 import { IArea } from './Area'
 import { IBlock } from './Block'
 import { ICheckbox } from './Checkbox'
@@ -16,6 +17,7 @@ import { IPadding } from './Common'
 import { IControl } from './Control'
 import { IRadio } from './Radio'
 import { ITextDecoration } from './Text'
+import { IShapeElement } from './Shape'
 import { ITitle } from './Title'
 import { IColgroup } from './table/Colgroup'
 import { ITd } from './table/Td'
@@ -108,6 +110,9 @@ export interface ITableAttr {
   borderWidth?: number
   borderExternalWidth?: number
   translateX?: number
+  tableDisplay?: TableDisplay
+  // 非独占行时同行内容相对表格的垂直对齐（默认顶端）
+  verticalAlign?: VerticalAlign
 }
 
 export interface ITableRule {
@@ -238,6 +243,20 @@ export interface IFootnoteElement {
   footnoteId?: string
 }
 
+export interface ITextBoxAttr {
+  // 相对锚点所在页左上角的坐标（未缩放单位）
+  x?: number
+  y?: number
+  padding?: IPadding
+  borderColor?: string
+  borderWidth?: number
+  backgroundColor?: string
+}
+
+export interface ITextBoxElement {
+  textBox?: ITextBoxAttr
+}
+
 export type IElement = IElementBasic &
   IElementStyle &
   IElementRule &
@@ -259,7 +278,9 @@ export type IElement = IElementBasic &
   IAreaElement &
   ILabelElement &
   IPageBreakElement &
-  IFootnoteElement
+  IFootnoteElement &
+  ITextBoxElement &
+  IShapeElement
 
 export interface IElementMetrics {
   width: number

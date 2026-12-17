@@ -118,7 +118,12 @@ import { CheckboxParticle } from './particle/CheckboxParticle'
 import { RadioParticle } from './particle/RadioParticle'
 import { DeepRequired, IPadding } from '../../interface/Common'
 import { ControlComponent } from '../../dataset/enum/Control'
-import { formatElementList } from '../../utils/element'
+import {
+  formatElementList,
+  getIsEmbedTable,
+  getIsShapeInFlow
+} from '../../utils/element'
+import { getTableTopOffset } from '../../utils/table'
 import { WorkerManager } from '../worker/WorkerManager'
 import { Previewer } from './particle/previewer/Previewer'
 import { DateParticle } from './particle/date/DateParticle'
@@ -160,6 +165,10 @@ import { Magnifier } from './interactive/Magnifier'
 import { Accessibility } from '../accessibility/Accessibility'
 import { ParagraphDragParticle } from './particle/ParagraphDragParticle'
 import { Footnote } from './interactive/Footnote'
+import { TextBox } from './interactive/TextBox'
+import { TextBoxTool } from './interactive/TextBoxTool'
+import { ShapeParticle } from './particle/shape/ShapeParticle'
+import { ShapeTool } from './particle/shape/ShapeTool'
 
 export class Draw {
   private container: HTMLDivElement
@@ -240,6 +249,10 @@ export class Draw {
   private accessibility: Accessibility
   private paragraphDragParticle: ParagraphDragParticle
   private footnote: Footnote
+  private textBox: TextBox
+  private textBoxTool: TextBoxTool
+  private shape: ShapeParticle
+  private shapeTool: ShapeTool
 
   private LETTER_REG: RegExp
   private WORD_LIKE_REG: RegExp
@@ -366,6 +379,10 @@ export class Draw {
     this.accessibility = new Accessibility(this)
     this.paragraphDragParticle = new ParagraphDragParticle(this)
     this.footnote = new Footnote(this)
+    this.textBox = new TextBox(this)
+    this.textBoxTool = new TextBoxTool(this)
+    this.shape = new ShapeParticle(this)
+    this.shapeTool = new ShapeTool(this)
 
     const { letterClass } = options
     this.LETTER_REG = new RegExp(`[${letterClass.join('')}]`)
@@ -648,6 +665,22 @@ export class Draw {
 
   public getContextInnerWidth(): number {
     const positionContext = this.position.getPositionContext()
+    if (positionContext.isTextBox) {
+      const layout = this.textBox.getLayoutByContext(
+        this.getOriginalElementList(),
+        positionContext
+      )
+      if (layout) {
+        return layout.innerWidth / this.options.scale
+      }
+    }
+    if (positionContext.isShape) {
+      const layout = this.shape.getLayoutByContext(
+        this.getOriginalElementList(),
+        positionContext
+      )
+      if (layout) return layout.innerWidth / this.options.scale
+    }
     if (positionContext.isTable) {
       const elementList = this.getOriginalElementList()
       const td = this.position.getTableTdByContext(elementList, positionContext)
@@ -858,6 +891,12 @@ export class Draw {
 
   public getRowList(): IRow[] {
     const positionContext = this.position.getPositionContext()
+    if (positionContext.isTextBox) {
+      return this.textBox.getRowListByContext(positionContext)
+    }
+    if (positionContext.isShape) {
+      return this.shape.getRowListByContext(positionContext)
+    }
     if (positionContext.isFootnote) {
       return this.footnote.getVisibleRowListByContext(positionContext)
     }
@@ -892,6 +931,22 @@ export class Draw {
 
   public getFootnote(): Footnote {
     return this.footnote
+  }
+
+  public getTextBox(): TextBox {
+    return this.textBox
+  }
+
+  public getTextBoxTool(): TextBoxTool {
+    return this.textBoxTool
+  }
+
+  public getShape(): ShapeParticle {
+    return this.shape
+  }
+
+  public getShapeTool(): ShapeTool {
+    return this.shapeTool
   }
 
   public getAreaTool(): AreaTool {
@@ -969,6 +1024,12 @@ export class Draw {
   public getElementList(): IElement[] {
     const positionContext = this.position.getPositionContext()
     const elementList = this.getOriginalElementList()
+    if (positionContext.isTextBox) {
+      return this.textBox.getValueListByContext(elementList, positionContext)
+    }
+    if (positionContext.isShape) {
+      return this.shape.getValueListByContext(elementList, positionContext)
+    }
     if (positionContext.isFootnote) {
       return this.footnote.getValueListByContext(elementList, positionContext)
     }
@@ -979,6 +1040,15 @@ export class Draw {
 
   public getMainElementList(): IElement[] {
     const positionContext = this.position.getPositionContext()
+    if (positionContext.isTextBox) {
+      return this.textBox.getValueListByContext(
+        this.elementList,
+        positionContext
+      )
+    }
+    if (positionContext.isShape) {
+      return this.shape.getValueListByContext(this.elementList, positionContext)
+    }
     if (positionContext.isFootnote) {
       return this.footnote.getValueListByContext(
         this.elementList,
@@ -2018,7 +2088,8 @@ export class Draw {
       keyContext = {},
       isDrawLineBreak = !lineBreak.disabled,
       isDrawWhiteSpace = !whiteSpace.disabled,
-      isDrawRange = true
+      isDrawRange = true,
+      isRangeInPlace = false
     } = payload
     const isPrintMode = this.isPrintMode()
     const isGraffitiMode = this.isGraffitiMode()
@@ -2034,9 +2105,11 @@ export class Draw {
       const fragmentKey = fragment
         ? buildTableFragmentKey({
             containerKey,
+            // 片段行内的表格元素（非独占行表格前可能有同行文字）
             tableId:
-              elementList[curRow.startIndex]?.id ??
-              `table:${curRow.startIndex}`,
+              curRow.elementList.find(
+                element => element.type === ElementType.TABLE
+              )?.id ?? `table:${curRow.startIndex}`,
             tablePath,
             ...fragment
           })
@@ -2066,6 +2139,7 @@ export class Draw {
         ? []
         : null
       let tableRangeElement: IElement | null = null
+      let tableRangePosition: IElementPosition | null = null
       for (let j = 0; j < curRow.elementList.length; j++) {
         const element = curRow.elementList[j]
         // 表格跨页片段行：索引以行起始数据索引为基准，
@@ -2074,14 +2148,19 @@ export class Draw {
           index = curRow.startIndex + j
         }
         const metrics = element.metrics
-        // 当前元素位置信息（表格跨页片段行优先使用片段位置）
+        // 当前元素位置信息（表格跨页片段行的表格元素优先使用片段位置；
+        // 非独占行表格片段行携带的同行文字仍取主位置列表）
+        const elementPosition =
+          curRow.fragmentPosition && element.type === ElementType.TABLE
+            ? curRow.fragmentPosition
+            : positionList[curRow.startIndex + j]
         const {
           ascent: offsetY,
           bidiLevel,
           coordinate: {
             leftTop: [x, y]
           }
-        } = curRow.fragmentPosition || positionList[curRow.startIndex + j]
+        } = elementPosition
         if (curRow.direction) element.bidiLevel = bidiLevel
         const preElement = curRow.elementList[j - 1]
         // 元素绘制
@@ -2107,13 +2186,34 @@ export class Draw {
         } else if (element.type === ElementType.LATEX) {
           this.textParticle.complete()
           this.laTexParticle.render(ctx, element, x, y + offsetY)
-        } else if (element.type === ElementType.TABLE) {
-          if (isCrossRowCol) {
-            rangeRecord.x = x
-            rangeRecord.y = y
-            tableRangeElement = element
+        } else if (element.type === ElementType.SHAPE) {
+          this.textParticle.complete()
+          // 行内形状随文字绘制，浮动形状在浮动层单独绘制
+          if (getIsShapeInFlow(element)) {
+            this.shape.renderInline(ctx, element, x, y + offsetY)
           }
-          this.tableParticle.render(ctx, element, x, y, curRow.tableFragment)
+        } else if (element.type === ElementType.TEXT_BOX) {
+          // 文本框在前景层单独绘制
+          this.textParticle.complete()
+        } else if (element.type === ElementType.TABLE) {
+          // 表格可视顶部：独占行表格贴行顶，非独占行表格按行内盒子垂直对齐定位
+          const tableTop = y + getTableTopOffset(element, elementPosition)
+          if (isCrossRowCol) {
+            // 非独占行表格与文字同行，不覆盖同行文字已记录的选区起点
+            if (!getIsEmbedTable(element)) {
+              rangeRecord.x = x
+              rangeRecord.y = y
+            }
+            tableRangeElement = element
+            tableRangePosition = elementPosition
+          }
+          this.tableParticle.render(
+            ctx,
+            element,
+            x,
+            tableTop,
+            curRow.tableFragment
+          )
         } else if (element.type === ElementType.HYPERLINK) {
           if (curRow.direction) {
             // 方向行共享整形和 BiDi run，避免逐元素绘制破坏连写
@@ -2407,9 +2507,7 @@ export class Draw {
               }
             } else if (rangePositionList) {
               if (metrics.width || curRow.elementList.length > 1) {
-                rangePositionList.push(
-                  curRow.fragmentPosition || positionList[curRow.startIndex + j]
-                )
+                rangePositionList.push(elementPosition)
               } else {
                 rangeRecord.x =
                   curRow.direction === TextDirection.RTL
@@ -2453,7 +2551,8 @@ export class Draw {
           !this.traceParticle.isTraceHidden(element)
         ) {
           const tdPaddingWidth = tdPadding[1] + tdPadding[3]
-          const tableIdentity = element.id ?? `table:${curRow.startIndex}`
+          // 表格数据下标作为兜底标识（片段行起点可能不是表格）
+          const tableIdentity = element.id ?? `table:${curRow.startIndex + j}`
           // 续页回显表头内容（使用一次性位置列表，不绘制选区）
           if (curRow.repeatTdPositionList?.length) {
             for (const [
@@ -2564,7 +2663,10 @@ export class Draw {
             isCrossRowCol &&
             tableRangeElement &&
             tableRangeElement.id === tableId))
-      ctx.beginGroup?.(buildLayerKey(pageNo, 'selection'), 'layer')
+      ctx.beginGroup?.(
+        buildLayerKey(pageNo, 'selection'),
+        isRangeInPlace ? 'group' : 'layer'
+      )
       if (hasRange) {
         ctx.beginGroup?.(`${rowKey}:selection`, 'group')
         if (visualRangeRects) {
@@ -2580,18 +2682,19 @@ export class Draw {
           isDrawRange &&
           isCrossRowCol &&
           tableRangeElement &&
-          tableRangeElement.id === tableId
+          tableRangeElement.id === tableId &&
+          tableRangePosition
         ) {
           const {
             coordinate: {
               leftTop: [x, y]
             }
-          } = curRow.fragmentPosition || positionList[curRow.startIndex]
+          } = tableRangePosition
           this.tableParticle.drawRange(
             ctx,
             tableRangeElement,
             x,
-            y,
+            y + getTableTopOffset(tableRangeElement, tableRangePosition),
             curRow.tableFragment
           )
         }
@@ -2695,6 +2798,7 @@ export class Draw {
       pageNo,
       imgDisplays: [ImageDisplay.FLOAT_BOTTOM]
     })
+    this.shape.render(ctx, pageNo, [ImageDisplay.FLOAT_BOTTOM])
     ctx.endGroup()
     ctx.beginGroup(buildLayerKey(pageNo, 'control-highlight'), 'layer')
     // 控件高亮
@@ -2712,7 +2816,11 @@ export class Draw {
       pageNo,
       startIndex: index,
       innerWidth,
-      zone: EditorZone.MAIN
+      zone: EditorZone.MAIN,
+      // 文本框和形状内的选区下标为各自 valueList 下标，不作用于正文
+      isDrawRange:
+        !this.position.getPositionContext().isTextBox &&
+        !this.position.getPositionContext().isShape
     })
     if (this.getIsPagingMode()) {
       this.footnote.render(ctx, pageNo)
@@ -2736,6 +2844,9 @@ export class Draw {
       pageNo,
       imgDisplays: [ImageDisplay.FLOAT_TOP, ImageDisplay.SURROUND]
     })
+    // 渲染文本框和形状
+    this.textBox.render(ctx, pageNo)
+    this.shape.render(ctx, pageNo, [ImageDisplay.FLOAT_TOP])
     ctx.endGroup()
     ctx.beginGroup(buildLayerKey(pageNo, 'search'), 'layer')
     // 搜索匹配绘制
@@ -2940,6 +3051,9 @@ export class Draw {
       })
       // 区域信息
       this.area.compute()
+      // 文本框和形状信息
+      this.textBox.compute(!!incrementalResult)
+      this.shape.compute()
       if (!this.isPrintMode()) {
         // 搜索信息
         const searchKeyword = this.search.getSearchKeyword()
@@ -3041,6 +3155,9 @@ export class Draw {
       if (isCompute && !this.isReadonly()) {
         this.areaTool.render()
       }
+      // 文本框和形状工具重新渲染
+      this.textBoxTool.render()
+      this.shapeTool.render()
       // 页眉指示器重新渲染
       if (isCompute && !this.zone.isMainActive()) {
         this.zone.drawZoneIndicator()
@@ -3096,8 +3213,10 @@ export class Draw {
     }
     // 光标位置确定后重新锚定区域工具
     this.areaTool.render()
+    // 选中整个浮动对象时不展示光标
+    let isShowCursor =
+      !positionContext.isTextBoxObject && !positionContext.isShapeObject
     // 定位到图片元素并且位置发生变化
-    let isShowCursor = true
     if (
       curIndex !== undefined &&
       positionContext.isImage &&
@@ -3185,6 +3304,7 @@ export class Draw {
 
   public destroy() {
     this.pageLayout.destroy()
+    this.shapeTool.destroy()
     this.container.remove()
     this.globalEvent.removeEvent()
     this.scrollObserver.removeEvent()
@@ -3203,6 +3323,10 @@ export class Draw {
     this.getTableTool().dispose()
     // 区域工具组件
     this.getAreaTool().dispose()
+    // 文本框和形状工具组件
+    this.textBoxTool.dispose()
+    this.shape.cancelShape()
+    this.shapeTool.dispose()
     // 超链接弹窗
     this.getHyperlinkParticle().clearHyperlinkPopup()
     // 悬浮提示弹窗

@@ -19,6 +19,7 @@ import { controlMenus } from './menus/controlMenus'
 import { globalMenus } from './menus/globalMenus'
 import { hyperlinkMenus } from './menus/hyperlinkMenus'
 import { imageMenus } from './menus/imageMenus'
+import { shapeMenus } from './menus/shapeMenus'
 import { tableMenus } from './menus/tableMenus'
 
 interface IRenderPayload {
@@ -55,6 +56,7 @@ export class ContextMenu {
       ...globalMenus,
       ...tableMenus,
       ...imageMenus,
+      ...shapeMenus,
       ...controlMenus,
       ...hyperlinkMenus
     ]
@@ -152,7 +154,7 @@ export class ContextMenu {
     // 是否存在选区
     const editorHasSelection = editorTextFocus && startIndex !== endIndex
     // 是否在表格内
-    const { isTable, trIndex, tdIndex, index } =
+    const { isTable, trIndex, tdIndex, index, isTextBox, isTextBoxObject } =
       this.position.getPositionContext()
     let tableElement: IElement | null = null
     if (isTable) {
@@ -181,6 +183,7 @@ export class ContextMenu {
       isCrossRowCol,
       zone,
       isInTable: isTable,
+      isInTextBox: !!isTextBox || !!isTextBoxObject,
       trIndex: trIndex ?? null,
       tdIndex: tdIndex ?? null,
       tableElement,
